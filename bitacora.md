@@ -288,3 +288,36 @@ Después:  anterior.siguiente = null, cola = anterior
 
 - **Urgencias**: (10 + 15 + 0) / 3 = **8.33 min**
 - **Generales**: (0 + 75 + 80 + 80) / 4 = **58.75 min**
+
+## MiniReto 7: Deshacer y rehacer — la pila
+
+### Decisión de diseño: ¿nodos o arreglo?
+
+Se usa **nodos** (reutilizando `Nodo.js`). `Array.pop()` es O(1) amortizado, pero con nodos mantenemos consistencia con Cola y el resto del motor. Todas las operaciones de Pila son O(1) porque siempre operamos sobre el tope (inicio de la lista).
+
+### Patrón de acciones reversibles
+
+Cada acción se guarda como un objeto `{tipo, mascota, atencion}` que describe qué se hizo. Para deshacer, se invierte: `agregar` → se elimina, `eliminar` → se re-agrega (por eso guardamos el dato eliminado). Rehacer re-aplica la acción original.
+
+**Regla clave**: cualquier acción nueva vacía la pila de rehacer — igual que Ctrl+Z/Ctrl+Y en cualquier editor.
+
+### Traza de la secuencia de 8 pasos (mascota: Luna)
+
+| Paso | Acción | Historial | Pila deshacer (tope→) | Pila rehacer (tope→) |
+|------|--------|-----------|-----------------------|----------------------|
+| 1 | agregar A | [A] | [agregar(A)] | [] |
+| 2 | agregar B | [A, B] | [agregar(B), agregar(A)] | [] |
+| 3 | eliminar A | [B] | [eliminar(A), agregar(B), agregar(A)] | [] |
+| 4 | deshacer | [B, A] | [agregar(B), agregar(A)] | [eliminar(A)] |
+| 5 | deshacer | [A] | [agregar(A)] | [agregar(B), eliminar(A)] |
+| 6 | rehacer | [A, B] | [agregar(B), agregar(A)] | [eliminar(A)] |
+| 7 | agregar C | [A, B, C] | [agregar(C), agregar(B), agregar(A)] | [] ← vaciada |
+| 8 | rehacer | [A, B, C] | sin cambio | [] ← vacía, no hace nada |
+
+### Verificaciones
+
+- ✓ Todas las operaciones de Pila son O(1) (operar sobre tope = cambio de referencia)
+- ✓ Deshacer revierte exactamente la última acción
+- ✓ Rehacer la vuelve a aplicar
+- ✓ Después de acción nueva (paso 7), rehacer no tiene efecto (paso 8)
+- ✓ Deshacer/rehacer con pila vacía retorna null, sin errores
