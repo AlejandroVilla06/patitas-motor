@@ -243,3 +243,48 @@ Después:  anterior.siguiente = null, cola = anterior
 | tamanio | O(1) | O(1) .length |
 
 **¿Por qué `shift()` es O(n)?** Porque después de sacar el primer elemento, JavaScript mueve TODOS los demás una posición hacia adelante. Con nodos, desencolar solo cambia la referencia del frente: O(1).
+
+## MiniReto 6: Urgencias primero — cálculo manual
+
+### Datos de la mañana del sábado
+
+| Hora  | Mascota | Tipo     | Motivo                    |
+|-------|---------|----------|---------------------------|
+| 8:00  | Toby    | General  | Control de vacunas        |
+| 8:05  | Max     | General  | Revisión de piel          |
+| 8:10  | Luna    | Urgencia | Intoxicación              |
+| 8:20  | Simón   | General  | Corte de uñas             |
+| 8:25  | Kira    | Urgencia | Herida en pata            |
+| 8:40  | Nala    | General  | Desparasitación           |
+| 9:00  | Rocky   | Urgencia | Dificultad para respirar  |
+
+### Traza manual (1 consultorio, 20 min por atención)
+
+**Regla**: urgencias antes que generales; dentro de cada tipo, orden de llegada. Solo se atiende a quien ya llegó.
+
+| Turno | Hora atención | Mascota | Tipo     | En espera al momento                          | Razón                                    |
+|-------|---------------|---------|----------|-----------------------------------------------|------------------------------------------|
+| 1     | 8:00          | Toby    | General  | Solo Toby                                     | Único en la sala, consultorio libre      |
+| 2     | 8:20          | Luna    | Urgencia | Max(G), Luna(U), Simón(G, justo llega)        | Luna es urgencia, prioridad sobre Max    |
+| 3     | 8:40          | Kira    | Urgencia | Max(G), Simón(G), Kira(U), Nala(G, justo llega) | Kira es urgencia                      |
+| 4     | 9:00          | Rocky   | Urgencia | Max(G), Simón(G), Nala(G), Rocky(U, justo llega) | Rocky es urgencia                     |
+| 5     | 9:20          | Max     | General  | Max(G), Simón(G), Nala(G)                     | Sin urgencias, Max llegó primero (8:05)  |
+| 6     | 9:40          | Simón   | General  | Simón(G), Nala(G)                              | Simón llegó antes (8:20)                 |
+| 7     | 10:00         | Nala    | General  | Nala(G)                                        | Última                                   |
+
+### Tiempos de espera
+
+| Mascota | Llegada | Atención | Espera (min) | Tipo     |
+|---------|---------|----------|--------------|----------|
+| Toby    | 8:00    | 8:00     | 0            | General  |
+| Luna    | 8:10    | 8:20     | 10           | Urgencia |
+| Kira    | 8:25    | 8:40     | 15           | Urgencia |
+| Rocky   | 9:00    | 9:00     | 0            | Urgencia |
+| Max     | 8:05    | 9:20     | 75           | General  |
+| Simón   | 8:20    | 9:40     | 80           | General  |
+| Nala    | 8:40    | 10:00    | 80           | General  |
+
+### Promedios
+
+- **Urgencias**: (10 + 15 + 0) / 3 = **8.33 min**
+- **Generales**: (0 + 75 + 80 + 80) / 4 = **58.75 min**
