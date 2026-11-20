@@ -199,3 +199,47 @@ Después:  anterior.siguiente = null, cola = anterior
 | Acceso por índice | O(n) | O(1) | Pierde — no hay acceso directo |
 
 **Conclusión**: la lista enlazada gana cuando las operaciones frecuentes son insertar/eliminar al inicio o en posiciones conocidas. El arreglo gana cuando necesitamos acceso aleatorio por índice. Para historiales clínicos (agregar al final cronológicamente, recorrer completo, buscar por condición), ambos funcionan bien, pero la lista nos enseña cómo funcionan las referencias y la memoria.
+
+## MiniReto 5: La sala de espera — una cola de turnos
+
+### Diagrama de la cola con frente y final
+
+#### Después de encolar Lola, Toby, Mía
+
+```
+  frente ──▶ ┌──────┐     ┌──────┐     ┌──────┐ ◀── final
+              │ Lola │────▶│ Toby │────▶│ Mía  │──▶ null
+              └──────┘     └──────┘     └──────┘
+  cantidad = 3
+```
+
+#### Después de desencolar una vez (sale Lola — FIFO)
+
+```
+  frente ──▶ ┌──────┐     ┌──────┐ ◀── final
+              │ Toby │────▶│ Mía  │──▶ null
+              └──────┘     └──────┘
+  cantidad = 2
+  Devuelve: Lola (el primero que llegó)
+```
+
+### Medición: Cola con nodos vs Array con push/shift (100.000 turnos)
+
+| Implementación | Tiempo |
+|----------------|--------|
+| Cola (nodos) | ~13 ms |
+| Array (push+shift) | ~1.569 s |
+
+**121× más rápido con nodos.**
+
+### Complejidades comparadas
+
+| Operación | Cola (nodos) | Array |
+|-----------|-------------|-------|
+| encolar | O(1) | O(1) push |
+| desencolar | O(1) | O(n) shift |
+| verFrente | O(1) | O(1) arr[0] |
+| estaVacia | O(1) | O(1) .length |
+| tamanio | O(1) | O(1) .length |
+
+**¿Por qué `shift()` es O(n)?** Porque después de sacar el primer elemento, JavaScript mueve TODOS los demás una posición hacia adelante. Con nodos, desencolar solo cambia la referencia del frente: O(1).
