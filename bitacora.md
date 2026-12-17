@@ -321,3 +321,58 @@ Cada acción se guarda como un objeto `{tipo, mascota, atencion}` que describe q
 - ✓ Rehacer la vuelve a aplicar
 - ✓ Después de acción nueva (paso 7), rehacer no tiene efecto (paso 8)
 - ✓ Deshacer/rehacer con pila vacía retorna null, sin errores
+
+---
+
+## MiniReto 8: Patitas v0.2, la recepción completa
+
+### Qué integra la simulación
+
+`node src/simulacion.js` usa las seis piezas del motor juntas: `Recepcion` (dos `Cola`) decide quién pasa; `Editor` guarda cada atención en el historial de su mascota (`RegistroClinico` con una `ListaEnlazada` por mascota) y deja cada acción en una `Pila` para poder deshacer.
+
+### Tabla de estructuras del motor
+
+| Estructura | Principio | Uso en Patitas | Operaciones y complejidad |
+|---|---|---|---|
+| `Nodo` | Secuencial (pieza base) | Guarda un dato y la referencia al siguiente | Crear: O(1) |
+| `ListaEnlazada` | Secuencial | Historial clínico de cada mascota | `agregarAlInicio`, `agregarAlFinal`: O(1) (guarda cabeza y cola). `buscar`, `eliminar`, `insertarDespuesDe`, `recorrer`: O(n). `obtenerTamanio`, `estaVacia`: O(1) |
+| `Cola` | FIFO (el primero en llegar es el primero en salir) | Sala de espera: una cola de urgencias y una de generales | `encolar`, `desencolar`, `verFrente`, `estaVacia`, `tamanio`: O(1) |
+| `Pila` | LIFO (el último en entrar es el primero en salir) | Pilas de deshacer y de rehacer del `Editor` | `apilar`, `desapilar`, `verTope`, `estaVacia`, `tamanio`: O(1) |
+| `RegistroClinico` | Índice por mascota (`Map`) | Una lista enlazada por mascota | Buscar el historial de una mascota: O(1) en promedio. Registrar: O(1) |
+| `Recepcion` | Dos FIFO con prioridad | Las urgencias se llaman antes que los generales | `registrarLlegada`, `llamarSiguiente`, `hayPacientes`: O(1) |
+| `Editor` | LIFO sobre acciones | Agregar, eliminar, deshacer y rehacer atenciones | `agregar`: O(1) para registrar, más vaciar la pila de rehacer, O(r) con r acciones pendientes de rehacer. `eliminar`: O(n), busca en la lista. `deshacer` de un agregar: O(n), porque busca la atención para quitarla. `deshacer` de un eliminar: O(1), la vuelve a agregar al final. `rehacer`: O(1) si re-agrega y O(n) si re-elimina |
+
+Cálculo: las operaciones de `Cola` y `Pila` solo cambian una o dos referencias, por eso no dependen de cuántos elementos haya. Las de `ListaEnlazada` que buscan tienen que caminar nodo por nodo desde la cabeza.
+
+### El error de recepción que se simula
+
+Kira (urgencia) es atendida y la recepcionista anota su atención en el historial de **Luna** por equivocación.
+
+| Paso | Acción | Historial de Luna | Historial de Kira | Pila de deshacer (tope →) |
+|---|---|---|---|---|
+| 1 | Se atiende a Luna y se registra | [Luna] | (vacío) | [agregar Luna] |
+| 2 | Se atiende a Kira y se anota **mal** en Luna | [Luna, **Kira**] | (vacío) | [agregar Kira→Luna, agregar Luna] |
+| 3 | Se detecta: el historial de Luna tiene una atención cuya mascota no es Luna | [Luna, Kira] | (vacío) | igual |
+| 4 | `deshacer()` | [Luna] | (vacío) | [agregar Luna] |
+| 5 | Se registra bien la atención de Kira | [Luna] | [Kira] | [agregar Kira, agregar Luna] |
+
+La detección es una búsqueda en la lista de Luna con la condición "esta atención es de otra mascota" (`buscarAtencionAjena`). Se hace antes de deshacer para no deshacer a ciegas.
+
+### Cálculo manual de la mañana (sigue siendo el del MR6)
+
+Con un consultorio y 20 minutos por atención, el orden es Toby, Luna, Kira, Rocky, Max, Simón, Nala. Las esperas son 0, 10, 15, 0, 75, 80 y 80 minutos. La simulación del MR8 no cambia esos números: las primeras 28 líneas de su salida son idénticas a las del MR6.
+
+### Casos borde de la simulación
+
+| Caso | Qué pasa |
+|---|---|
+| Llamar al siguiente con la sala vacía | `llamarSiguienteSeguro()` imprime "Sala vacía" y devuelve `null`, sin error |
+| Deshacer con la pila vacía | `Editor.deshacer()` devuelve `null`, sin error (MR7) |
+| Una mascota con una sola atención | Su historial tiene un elemento |
+
+### Verificaciones
+
+- `node src/simulacion.js` termina sin errores (exit 0).
+- Las siete atenciones quedan en el historial de su mascota y ningún historial tiene una atención ajena.
+- `node pruebas/recepcion.js`: 6 de 6 casos.
+- Las pruebas anteriores (`nodos`, `lista`, `casos-borde`, `cola`, `editor`) siguen pasando.

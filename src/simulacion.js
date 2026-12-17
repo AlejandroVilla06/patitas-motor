@@ -1,4 +1,5 @@
 const Recepcion = require('./Recepcion');
+const Editor = require('./Editor');
 
 const llegadas = [
   { mascota: 'Toby',  tipo: 'General',  motivo: 'Control de vacunas',       horaLlegada: 480 }, // 8:00
@@ -23,6 +24,38 @@ const resultados = [];
 let indiceLlegada = 0;
 let consultorioLibreEn = llegadas[0].horaLlegada;
 
+const editor = new Editor();
+const eventos = [];
+const ERROR_SIMULADO = { mascota: 'Kira', registradaEn: 'Luna' };
+
+function llamarSiguienteSeguro() {
+  if (!recepcion.hayPacientes()) {
+    console.log('  Sala vacía: no hay pacientes para llamar.');
+    return null;
+  }
+  return recepcion.llamarSiguiente();
+}
+
+function buscarAtencionAjena(destino) {
+  return editor.obtenerHistorial(destino).buscar((a) => a.mascota !== destino);
+}
+
+function registrarAtencion(atencion) {
+  if (atencion.mascota === ERROR_SIMULADO.mascota) {
+    const destino = ERROR_SIMULADO.registradaEn;
+    editor.agregar(destino, atencion);
+    eventos.push(`Se registró la atención de ${atencion.mascota} en el historial de ${destino} (error de recepción).`);
+
+    const ajena = buscarAtencionAjena(destino);
+    if (ajena) {
+      eventos.push(`Error detectado: el historial de ${destino} tiene una atención de ${ajena.mascota} (${ajena.motivo}).`);
+      editor.deshacer();
+      eventos.push(`Deshacer: la atención sale del historial de ${destino}.`);
+    }
+  }
+  editor.agregar(atencion.mascota, atencion);
+}
+
 while (indiceLlegada < llegadas.length || recepcion.hayPacientes()) {
   // Registrar todas las llegadas hasta el momento actual
   while (indiceLlegada < llegadas.length && llegadas[indiceLlegada].horaLlegada <= consultorioLibreEn) {
@@ -31,7 +64,7 @@ while (indiceLlegada < llegadas.length || recepcion.hayPacientes()) {
   }
 
   if (recepcion.hayPacientes()) {
-    const turno = recepcion.llamarSiguiente();
+    const turno = llamarSiguienteSeguro();
     const horaAtencion = consultorioLibreEn;
     const espera = horaAtencion - turno.horaLlegada;
 
@@ -40,6 +73,14 @@ while (indiceLlegada < llegadas.length || recepcion.hayPacientes()) {
       tipo: turno.tipo,
       motivo: turno.motivo,
       horaLlegada: turno.horaLlegada,
+      horaAtencion,
+      espera,
+    });
+
+    registrarAtencion({
+      mascota: turno.mascota,
+      tipo: turno.tipo,
+      motivo: turno.motivo,
       horaAtencion,
       espera,
     });
@@ -89,3 +130,30 @@ for (const manual of esperadoManual) {
   console.log(`  ${manual.mascota}: manual=${manual.espera} min, programa=${prog ? prog.espera : '?'} min ${ok ? '✓' : '✗'}`);
 }
 console.log(`\n  Resultado: ${todoCoincide ? '✓ Coincide con el cálculo manual' : '✗ HAY DIFERENCIAS — revisar'}`);
+
+console.log('\n=== Corrección del error de recepción ===\n');
+eventos.forEach((e) => console.log(`  - ${e}`));
+
+console.log('\n=== Historial actualizado de las mascotas atendidas ===\n');
+for (const r of resultados) {
+  const historial = editor.obtenerHistorial(r.mascota);
+  console.log(`  ${r.mascota} (${historial.obtenerTamanio()} atención):`);
+  historial.recorrer((a) => {
+    console.log(`    ${minutosAHora(a.horaAtencion)} | ${a.tipo} | ${a.motivo} | espera ${a.espera} min`);
+  });
+}
+
+console.log('\n=== Llamar al siguiente con la sala vacía ===\n');
+const sinPaciente = llamarSiguienteSeguro();
+console.log(`  Resultado: ${sinPaciente === null ? 'null, sin error' : 'ERROR: devolvió algo'}`);
+
+console.log('\n=== Verificación de los historiales ===\n');
+let historialesOk = true;
+for (const r of resultados) {
+  const historial = editor.obtenerHistorial(r.mascota);
+  const propias = historial.aArreglo().filter((a) => a.mascota === r.mascota).length;
+  const ok = historial.obtenerTamanio() === 1 && propias === 1 && !buscarAtencionAjena(r.mascota);
+  if (!ok) historialesOk = false;
+  console.log(`  ${r.mascota}: ${historial.obtenerTamanio()} atención, ${propias} propia ${ok ? '✓' : '✗'}`);
+}
+console.log(`\n  Resultado: ${historialesOk ? '✓ Las siete atenciones están en el historial correcto' : '✗ HAY DIFERENCIAS — revisar'}`);
