@@ -376,3 +376,46 @@ Con un consultorio y 20 minutos por atención, el orden es Toby, Luna, Kira, Roc
 - Las siete atenciones quedan en el historial de su mascota y ningún historial tiene una atención ajena.
 - `node pruebas/recepcion.js`: 6 de 6 casos.
 - Las pruebas anteriores (`nodos`, `lista`, `casos-borde`, `cola`, `editor`) siguen pasando.
+
+## MiniReto 9: El catálogo de servicios anidado
+
+### Diseño previo a la implementación
+
+Una categoría tiene `nombre`, `servicios` y `subcategorias`. Cada subcategoría tiene la misma forma: podemos resolver el mismo problema sobre un árbol más pequeño.
+
+| Función | Caso base implícito | Reducción | Combinación |
+|---|---|---|---|
+| `contarServicios(categoria)` | Sin subcategorías, devuelve la cantidad de servicios propios | Llamar a la función sobre cada subcategoría con `for...of` | Sumar los resultados a los servicios propios |
+| `listarCatalogo(categoria, nivel = 0)` | Sin subcategorías, imprime solo la categoría y sus servicios | Visitar cada subcategoría con `nivel + 1` | Imprimir en orden: categoría, servicios propios y cada rama; no necesita devolver un valor |
+| `profundidad(categoria)` | Sin subcategorías, devuelve 1 | Calcular la profundidad de cada subcategoría | Devolver 1 más la mayor profundidad hija (inicialmente 0) |
+
+El caso base es implícito porque el `for...of` no entra si `subcategorias` está vacío. La raíz cuenta como un nivel: el catálogo original tiene 3; al agregar Oftalmología dentro de Especializada tiene 4. Los servicios no cuentan como niveles de categorías.
+
+Para listar usamos dos espacios por nivel con `" ".repeat(nivel * 2)` y los servicios un paso más adentro que su categoría. No hay ciclos con una profundidad fija.
+
+### Traza de la pila: contarServicios sobre Cirugías
+
+```text
+contarServicios(Cirugías)          total = 0; queda esperando a sus hijas
+  contarServicios(Esterilización) total = 2; sin hijas, retorna 2
+contarServicios(Cirugías)          retoma: total = 0 + 2
+  contarServicios(Limpieza dental) total = 1; sin hijas, retorna 1
+contarServicios(Cirugías)          retoma: total = 2 + 1; retorna 3
+```
+
+Cada hija termina y sale de la pila antes de visitar la siguiente. La llamada de Cirugías conserva su acumulador mientras espera.
+
+### Comprobaciones previstas
+
+- Catálogo original: 9 servicios, profundidad 3 y listado completo con precios.
+- Copia con Oftalmología y un servicio: 10 servicios, profundidad 4 y listado con la nueva rama, usando las mismas funciones.
+- Categoría hoja: contar sus servicios, imprimirlos y devolver profundidad 1.
+- La ampliación de prueba no modifica el catálogo original.
+
+### Evidencia de ejecución
+
+- RED: `node --test pruebas/catalogo.js` falló con `MODULE_NOT_FOUND` antes de crear el módulo.
+- GREEN: los 6 tests de MR9 pasaron, incluida la salida exacta del programa, stderr vacío y exit 0.
+- Los 6 scripts de pruebas anteriores terminaron con exit 0 y sin verificaciones negativas en su salida.
+- `node src/simulacion.js` terminó con exit 0 y confirmó las siete atenciones en sus historiales correctos.
+- Revisión del código: aprobada por el usuario. Sustentación omitida al solicitar commit y push.
