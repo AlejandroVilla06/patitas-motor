@@ -1,4 +1,4 @@
-const Recepcion = require('../src/Recepcion');
+const Recepcion = require('../src/dominio/Recepcion');
 
 let todoCorrecto = true;
 function verificar(descripcion, obtenido, esperado) {

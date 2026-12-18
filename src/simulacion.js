@@ -1,5 +1,5 @@
-const Recepcion = require('./Recepcion');
-const Editor = require('./Editor');
+const Recepcion = require('./dominio/Recepcion');
+const Editor = require('./dominio/Editor');
 
 const llegadas = [
   { mascota: 'Toby',  tipo: 'General',  motivo: 'Control de vacunas',       horaLlegada: 480 }, // 8:00

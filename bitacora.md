@@ -556,3 +556,106 @@ Los métodos recursivos quedan disponibles, pero no sustituyen a los existentes.
 - Los 6 scripts de `pruebas/`, `node src/reporte.js`, `node src/simulacion.js` y `node src/catalogo.js` terminaron con exit 0 y stderr vacío. `node --test pruebas/catalogo.js`: 6 pruebas, 0 fallos. La salida "Error detectado" de la simulación es parte del escenario.
 - No se agregaron archivos de pruebas de MR11.
 - El usuario solicitó crear el commit local. Sustentación no realizada; se retiraron los comentarios temporales de MR11. El push queda pendiente.
+
+## MiniReto 12: Patitas v1.0 — lanzamiento
+
+### Objetivo
+
+Mostrar el motor completo con un solo comando y dejar documentación suficiente para que otro desarrollador continúe el proyecto.
+
+### Cambios realizados
+
+#### T1 — Reorganización de módulos
+
+`src/` se dividió en dos subcarpetas con responsabilidades claras:
+
+```
+src/
+├── estructuras/   # Nodo, ListaEnlazada, Cola, Pila
+└── dominio/       # RegistroClinico, Recepcion, Editor, catalogo
+```
+
+Todos los `require()` en `src/` y `pruebas/` se actualizaron. Criterio de división: las estructuras genéricas (no saben nada de veterinaria) van en `estructuras/`; las clases que modelan conceptos del negocio van en `dominio/`. Esta separación sigue el principio de responsabilidad única y facilita reutilizar las estructuras en otro proyecto sin arrastrar lógica de Patitas.
+
+#### T2 — pruebas/todo.js
+
+24 pruebas con `node:test` + `assert/strict`, al menos un caso normal y uno borde por cada estructura:
+
+| Estructura | Casos normales | Casos borde |
+|---|---|---|
+| Nodo | guarda dato y siguiente | dato null |
+| ListaEnlazada | orden y tamaño al agregar al final | eliminar en vacía; eliminar único nodo |
+| Cola | FIFO respeta llegada | desencolar en vacía |
+| Pila | LIFO — último en salir primero | desapilar en vacía |
+| RegistroClinico | historiales separados por mascota | mascota inexistente → null |
+| Recepcion | urgencias antes que generales | sala vacía → null |
+| Editor | deshacer revierte; rehacer restaura | deshacer en vacía; acción nueva vacía rehacer |
+| Catálogo | buscar servicio anidado; paquete; rango | servicio inexistente; categoría vacía; sin rango |
+
+Resultado: 24/24 OK, exit 0.
+
+#### T3 — demo.js
+
+Archivo raíz que corre el motor completo sin argumentos:
+
+```
+node demo.js
+```
+
+Cinco secciones numeradas con encabezados visuales:
+
+1. **Catálogo y jerarquía** — `listarCatalogo`, `contarServicios`, `profundidad`
+2. **Simulación de la mañana** — 7 pacientes, urgencias primero, tabla con llegada/atención/espera y promedios
+3. **Corrección con deshacer/rehacer** — error de recepción detectado y revertido; demo de rehacer
+4. **Historiales finales** — una línea por atención de cada mascota
+5. **Búsqueda de servicio** — `buscarServicio`, `rutaDeServicio`, `precioPaquete` sobre 5 ejemplos
+
+`node demo.js` termina con exit 0 y sin stderr.
+
+#### T4 — README como documentación de producto
+
+README reescrito con:
+- Descripción del motor y contexto del proyecto
+- Inicio rápido (clone + node demo.js)
+- Tabla de capacidades
+- Árbol de directorios completo
+- Tabla de comandos
+- Descripción de cada estructura de datos
+- Tabla completa de complejidades (tiempo y memoria) para cada operación
+
+### Resumen de los 12 retos y estructura elegida
+
+| MR | Título | Estructura central | Decisión clave |
+|---|---|---|---|
+| 1 | La consulta cero | Nodo | `dato + siguiente`; demostrar el enlace perdido |
+| 2 | Historial como lista | ListaEnlazada | Puntero `cola` propio → inserción O(1) en ambos extremos |
+| 3 | Buscar, insertar, eliminar | ListaEnlazada | Guardar `anterior` para eliminar sin recorrer dos veces |
+| 4 | Registro clínico | RegistroClinico + Map | `Map<mascota, ListaEnlazada>` → acceso O(1) por clave |
+| 5 | Cola de turnos | Cola | Nodos en vez de Array: `desencolar` O(1) vs O(n) de `shift()` |
+| 6 | Urgencias primero | Recepcion | Dos colas internas; `llamarSiguiente` vacía urgencias antes |
+| 7 | Deshacer y rehacer | Pila | Dos pilas de acciones reversibles; acción nueva vacía rehacer |
+| 8 | Simulación v0.2 | Editor + Recepcion | Integración: error de recepción corregido con `deshacer()` |
+| 9 | Catálogo recursivo | Árbol de categorías | `contarServicios`, `listarCatalogo`, `profundidad` — caso base implícito en `for...of` vacío |
+| 10 | Buscar, rutas, paquete | Catálogo | `buscarServicio`, `rutaDeServicio`, `precioPaquete` — descuento único al final para no repetirlo por nivel |
+| 11 | Historial recursivo | ListaEnlazada | Cuatro métodos recursivos añadidos; `imprimirAlReves` usa la pila de llamadas; versiones iterativas siguen siendo las oficiales |
+| 12 | Lanzamiento v1.0 | Todo el motor | Reorganización estructuras/dominio, `demo.js`, `pruebas/todo.js`, README con tabla de complejidades |
+
+### Justificación de las estructuras elegidas
+
+**Lista enlazada** sobre Array para los historiales: inserción en cola O(1) con puntero `cola` propio. Array necesita reasignación interna al crecer. La búsqueda es O(n) en ambas, pero la lista no tiene índice y no lo necesita: siempre se busca por condición.
+
+**Cola con nodos** sobre Array: `desencolar` es O(1) con un puntero `frente`; `Array.shift()` mueve todos los elementos (O(n)). El benchmark de MR5 confirmó la diferencia con 100.000 turnos.
+
+**Pila con nodos** sobre Array: `pop()` de Array también es O(1), pero usar nodos mantiene consistencia con Cola (misma base `Nodo`) y hace explícito el principio LIFO en la implementación.
+
+**Map para RegistroClinico** sobre búsqueda lineal: acceso O(1) por mascota. Con una lista de mascotas el acceso sería O(m) donde m = número de mascotas.
+
+**Árbol de objetos planos** para el catálogo: cada categoría tiene `nombre`, `servicios[]` y `subcategorias[]`. La recursión es natural porque cada subcategoría tiene la misma forma. No se usó una clase `Categoria` porque los objetos literales son suficientes y más legibles en este contexto.
+
+### Evidencia de ejecución
+
+- `node demo.js`: exit 0, stderr vacío, 5 secciones completas.
+- `node --test pruebas/todo.js`: 24 pruebas, 0 fallos.
+- `node --test pruebas/catalogo.js`: 6 pruebas, 0 fallos.
+- Todos los scripts de `pruebas/` y `src/` preexistentes: exit 0, comportamiento sin cambios.
+- Commits: 4 commits de MR12 en `master` (reorganización, pruebas, demo, README).

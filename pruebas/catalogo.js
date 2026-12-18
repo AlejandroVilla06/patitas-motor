@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
-const { catalogo, contarServicios, listarCatalogo, profundidad } = require('../src/catalogo');
+const { catalogo, contarServicios, listarCatalogo, profundidad } = require('../src/dominio/catalogo');
 
 const lineasOriginales = [
   'Patitas',
@@ -84,7 +84,7 @@ test('el caso base funciona sin subcategorías, con o sin servicios', () => {
 });
 
 test('la ejecución directa imprime el original y termina sin errores', () => {
-  const resultado = spawnSync(process.execPath, [path.join(__dirname, '../src/catalogo.js')], {
+  const resultado = spawnSync(process.execPath, [path.join(__dirname, '../src/dominio/catalogo.js')], {
     encoding: 'utf8',
   });
   assert.equal(resultado.status, 0);

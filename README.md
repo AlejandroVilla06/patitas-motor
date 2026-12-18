@@ -1,117 +1,160 @@
-# Patitas Motor
+# Patitas Motor — v1.0
 
-Clinical records engine for Patitas veterinary clinic, built with linked lists, queues and stacks in Node.js as part of Riwi's Algoritmia 2 track. Current version: **v0.2** (full reception simulation).
+Motor de registros clínicos para la clínica veterinaria **Patitas**, construido íntegramente con estructuras de datos propias (lista enlazada, cola, pila) en Node.js puro, sin dependencias externas.
 
-## Quick start
+Desarrollado como proyecto integrador del Trayecto Algoritmia 2 de Riwi (MR1–MR12).
+
+---
+
+## Inicio rápido
 
 ```bash
-# Run the clinical report (3 pets, costs, last vaccination)
-node src/reporte.js
-
-# Run the full morning simulation (v0.2): reception queues, urgencies,
-# per-pet histories, a reception mistake fixed with undo, empty-room check
-node src/simulacion.js
-
-# Print the recursive service catalog (MR9): hierarchy, prices, count and depth
-node src/catalogo.js
-
-# Run tests
-node --test pruebas/catalogo.js # MR9: original catalog + Ophthalmology extension
-node pruebas/nodos.js        # Manual node linking
-node pruebas/lista.js        # LinkedList insertion (6 cases)
-node pruebas/casos-borde.js  # Search, insert, delete edge cases
-node pruebas/cola.js         # Queue FIFO + benchmark
-node pruebas/editor.js       # Stack + undo/redo (8-step sequence)
-node pruebas/recepcion.js    # Reception: urgencies first, empty room
+# Clonar y ejecutar — sin instalar nada
+git clone <url-del-repo>
+cd patitas-motor
+node demo.js                        # motor completo en 5 secciones
+node --test pruebas/todo.js         # 24 pruebas unitarias
 ```
 
-## Structure
+---
+
+## Qué hace el motor
+
+| Capacidad | Dónde se ve |
+|---|---|
+| Catálogo de servicios anidado con jerarquía, conteo y profundidad | `demo.js` sección 1 |
+| Simulación de mañana: urgencias primero, FIFO dentro de cada tipo | `demo.js` sección 2 |
+| Corrección de errores de recepción con deshacer / rehacer | `demo.js` sección 3 |
+| Historiales clínicos por mascota | `demo.js` sección 4 |
+| Búsqueda de servicio, ruta completa y precio de paquete (10% dto.) | `demo.js` sección 5 |
+
+---
+
+## Estructura del proyecto
 
 ```
 patitas-motor/
+├── demo.js                          # punto de entrada: motor completo
 ├── src/
-│   ├── Nodo.js              # Node class (dato + siguiente)
-│   ├── ListaEnlazada.js     # LinkedList (head/tail, O(1) insert)
-│   ├── RegistroClinico.js   # Map-based multi-pet registry
-│   ├── Cola.js              # Queue (FIFO), O(1) operations
-│   ├── Pila.js              # Stack (LIFO), O(1) operations
-│   ├── Recepcion.js         # Two queues: urgencies are called first
-│   ├── Editor.js            # Add/remove with undo/redo (two stacks)
-│   ├── reporte.js           # Clinical report with totals (v0.1)
-│   ├── simulacion.js        # Full morning simulation (v0.2)
-│   └── catalogo.js          # MR9: recursive service count, listing and depth
+│   ├── estructuras/
+│   │   ├── Nodo.js                  # nodo con dato + siguiente
+│   │   ├── ListaEnlazada.js         # lista enlazada simple con métodos recursivos
+│   │   ├── Cola.js                  # cola FIFO con nodos
+│   │   └── Pila.js                  # pila LIFO con nodos
+│   ├── dominio/
+│   │   ├── RegistroClinico.js       # Map mascota → ListaEnlazada
+│   │   ├── Recepcion.js             # dos colas: urgencias y generales
+│   │   ├── Editor.js                # agregar/eliminar con deshacer/rehacer
+│   │   └── catalogo.js              # árbol de servicios + funciones recursivas
+│   ├── reporte.js                   # reporte v0.1 (3 mascotas de ejemplo)
+│   └── simulacion.js                # simulación v0.2 (mañana completa)
 ├── pruebas/
-│   ├── nodos.js             # MR1: manual linking + broken link
-│   ├── lista.js             # MR2: 6 insertion test cases
-│   ├── casos-borde.js       # MR3: 6 edge cases (delete/search)
-│   ├── cola.js              # MR5: queue operations + benchmark
-│   ├── editor.js            # MR7: undo/redo sequence
-│   ├── recepcion.js         # MR8: reception priority + empty room
-│   └── catalogo.js          # MR9: recursive catalog assertions
-├── bitacora.md              # Development log & diagrams
-└── README.md
+│   ├── todo.js                      # MR12: 24 pruebas, normal + borde por estructura
+│   ├── catalogo.js                  # MR9: 6 pruebas node:test del catálogo
+│   ├── nodos.js                     # MR1: enlace manual y enlace perdido
+│   ├── lista.js                     # MR2: 6 casos de inserción
+│   ├── casos-borde.js               # MR3: 6 casos borde (eliminar, buscar)
+│   ├── cola.js                      # MR5: FIFO + benchmark vs Array
+│   ├── editor.js                    # MR7: secuencia de 8 pasos deshacer/rehacer
+│   └── recepcion.js                 # MR8: urgencias primero, sala vacía
+└── bitacora.md                      # diseño y decisiones de los 12 retos
 ```
 
-## Techniques
+---
 
-| Concept | Where |
-|---------|-------|
-| Singly linked list | `Nodo.js`, `ListaEnlazada.js` |
-| O(1) head/tail insertion | `agregarAlInicio`, `agregarAlFinal` |
-| Conditional search | `buscar(condicion)` |
-| Insert after condition | `insertarDespuesDe(condicion, dato)` |
-| Delete with prev tracking | `eliminar(condicion)` |
-| Composition (class uses class) | `RegistroClinico` uses `ListaEnlazada` |
-| Map as index | `historiales = new Map()` |
-| Queue (FIFO) | `Cola.js`, used twice by `Recepcion.js` |
-| Priority by two queues | `Recepcion.llamarSiguiente()` |
-| Stack (LIFO) | `Pila.js`, used twice by `Editor.js` |
-| Undo / redo | `Editor.deshacer()`, `Editor.rehacer()` |
-| Safe call with empty room | `llamarSiguienteSeguro()` in `simulacion.js` |
-| Recursive tree traversal | `contarServicios`, `listarCatalogo`, `profundidad` in `catalogo.js` |
+## Comandos
 
-## MR9 catalog checks
-
-The original catalog has **9 services** and **3 category levels**, counting the root as level 1. Services themselves are not category levels. Listing uses two spaces per level and includes every service price.
-
-`pruebas/catalogo.js` adds Oftalmología with one service inside Especializada on an isolated copy: the same functions then count **10 services** and **4 levels**, and print the new branch. The original data stays unchanged. See `bitacora.md` for the recursive design and the Cirugías call-stack trace.
-
-## MiniReto 10: Buscar, rutas, paquete y rangos
-
-`src/catalogo.js` añade cuatro funciones recursivas sin cambiar las de MR9 ni la salida de `node src/catalogo.js`.
-
-### Uso rápido
-
-```js
-const { catalogo, buscarServicio, rutaDeServicio, precioPaquete, serviciosEnRango } = require('./src/catalogo');
-
-buscarServicio(catalogo, 'Gata');          // { nombre: 'Gata', precio: 280000 }
-rutaDeServicio(catalogo, 'Gata');          // ['Patitas', 'Cirugías', 'Esterilización', 'Gata']
-precioPaquete(catalogo.subcategorias[1]);  // 702000 (Cirugías: 780000 - 10%)
-precioPaquete(catalogo);                   // 1170000 (1300000 - 10%)
-serviciosEnRango(catalogo, 80000, 150000); // 5 servicios
-```
-
-### Semántica
-
-| Función | Devuelve |
+| Comando | Qué hace |
 |---|---|
-| `buscarServicio(categoria, nombre)` | El servicio, o `null`. Se detiene en la primera coincidencia |
-| `rutaDeServicio(categoria, nombre)` | Arreglo nuevo con la categoría raíz, las intermedias y el servicio, o `null` |
-| `precioPaquete(categoria)` | Suma de todos los precios con un único 10% de descuento al final; categoría vacía: 0 |
-| `serviciosEnRango(categoria, minimo, maximo)` | Servicios con `minimo <= precio <= maximo` a cualquier profundidad; sin coincidencias: `[]` |
+| `node demo.js` | Motor completo: catálogo, simulación, corrección, historiales, búsqueda |
+| `node --test pruebas/todo.js` | 24 pruebas unitarias (normal + borde, todas las estructuras) |
+| `node --test pruebas/catalogo.js` | 6 pruebas del catálogo recursivo (MR9) |
+| `node src/reporte.js` | Reporte clínico v0.1 (3 mascotas fijas) |
+| `node src/simulacion.js` | Simulación v0.2 con verificación de historiales |
+| `node src/dominio/catalogo.js` | Listado del catálogo con conteo y profundidad |
+| `node pruebas/nodos.js` | Enlace manual de nodos y enlace perdido |
+| `node pruebas/lista.js` | Casos de inserción en lista enlazada |
+| `node pruebas/casos-borde.js` | Casos borde: eliminar, buscar, insertar después |
+| `node pruebas/cola.js` | FIFO + benchmark Cola vs Array (100.000 turnos) |
+| `node pruebas/editor.js` | Secuencia de 8 pasos de deshacer/rehacer |
+| `node pruebas/recepcion.js` | Prioridad de urgencias y sala vacía |
 
-Ninguna función modifica el catálogo. Los ejemplos de MR10 se verificaron directamente desde Node.js, sin agregar archivos de pruebas: búsqueda y ruta de Gata, Peluquería inexistente, paquete de Cirugías por 702000, cinco servicios entre 80000 y 150000 y categoría vacía. `node --test pruebas/catalogo.js` ejecuta únicamente las seis pruebas anteriores de MR9.
+---
 
-## MiniReto 11: El historial, de forma recursiva
+## Estructuras de datos
 
-`ListaEnlazada` añade cuatro métodos recursivos sin cambiar los existentes. Cada uno usa una función auxiliar local que recibe un nodo y tiene `null` como caso base.
+### Nodo (`src/estructuras/Nodo.js`)
+Bloque mínimo: `dato` + puntero `siguiente`. Base de Lista, Cola y Pila.
 
-| Método | Devuelve |
-|---|---|
-| `tamanioRecursivo()` | Número de atenciones |
-| `costoTotalRecursivo()` | Suma de `dato.costo` |
-| `buscarRecursivo(condicion)` | Primer dato que cumple la condición, o `null` |
-| `imprimirAlReves()` | Imprime con `console.log` cada atención, de la más reciente a la más antigua |
+### ListaEnlazada (`src/estructuras/ListaEnlazada.js`)
+Lista enlazada simple con cabeza y cola propias para inserción O(1) en ambos extremos.
 
-En la ejecución con 100000 nodos, `tamanioRecursivo()` lanzó `RangeError: Maximum call stack size exceeded`: la pila crece O(n). Por eso `obtenerTamanio()`, `recorrer` y `buscar` siguen siendo las versiones oficiales; `imprimirAlReves()` usa la pila de llamadas sin crear arreglos ni pilas explícitas y es adecuada para historiales pequeños. La tabla de complejidad y la decisión por operación están en `bitacora.md`. No se agregaron archivos de pruebas de MR11.
+Métodos recursivos añadidos en MR11: `tamanioRecursivo()`, `costoTotalRecursivo()`, `buscarRecursivo(condicion)`, `imprimirAlReves()`.
+
+### Cola (`src/estructuras/Cola.js`)
+Cola FIFO con nodos. `encolar` y `desencolar` son O(1). Usada dos veces por `Recepcion`.
+
+### Pila (`src/estructuras/Pila.js`)
+Pila LIFO con nodos. `apilar` y `desapilar` son O(1). Usada dos veces por `Editor`.
+
+### RegistroClinico (`src/dominio/RegistroClinico.js`)
+`Map<mascota, ListaEnlazada>`. Cada mascota tiene su historial independiente.
+
+### Recepcion (`src/dominio/Recepcion.js`)
+Dos colas internas: `urgencias` y `generales`. `llamarSiguiente()` vacía urgencias antes de pasar a generales.
+
+### Editor (`src/dominio/Editor.js`)
+Envuelve `RegistroClinico` con dos pilas (`pilaDeshacer`, `pilaRehacer`). Cada acción se guarda como objeto reversible; una acción nueva vacía la pila de rehacer.
+
+### Catálogo (`src/dominio/catalogo.js`)
+Árbol de categorías con `nombre`, `servicios[]` y `subcategorias[]`. Todas las funciones son recursivas y no modifican los datos.
+
+---
+
+## Tabla de complejidades
+
+| Operación | Estructura | Tiempo | Memoria | Notas |
+|---|---|---|---|---|
+| `agregarAlFinal` | ListaEnlazada | O(1) | O(1) | puntero `cola` propio |
+| `agregarAlInicio` | ListaEnlazada | O(1) | O(1) | |
+| `buscar(condicion)` | ListaEnlazada | O(n) | O(1) | iterativa |
+| `insertarDespuesDe` | ListaEnlazada | O(n) | O(1) | búsqueda lineal |
+| `eliminar(condicion)` | ListaEnlazada | O(n) | O(1) | guarda anterior |
+| `obtenerTamanio()` | ListaEnlazada | O(1) | O(1) | contador almacenado |
+| `tamanioRecursivo()` | ListaEnlazada | O(n) | O(n) pila | falla con >~10.000 nodos |
+| `costoTotalRecursivo()` | ListaEnlazada | O(n) | O(n) pila | ídem |
+| `buscarRecursivo()` | ListaEnlazada | O(n) | O(n) pila | ídem |
+| `imprimirAlReves()` | ListaEnlazada | O(n) | O(n) pila | adecuada para historiales pequeños |
+| `encolar` | Cola | O(1) | O(1) | |
+| `desencolar` | Cola | O(1) | O(1) | vs O(n) de `Array.shift()` |
+| `apilar` | Pila | O(1) | O(1) | |
+| `desapilar` | Pila | O(1) | O(1) | |
+| `registrarAtencion` | RegistroClinico | O(1) | O(1) | `Map.has` + `agregarAlFinal` |
+| `obtenerHistorial` | RegistroClinico | O(1) | O(1) | `Map.get` |
+| `registrarLlegada` | Recepcion | O(1) | O(1) | encolar en la cola correcta |
+| `llamarSiguiente` | Recepcion | O(1) | O(1) | desencolar urgencias primero |
+| `agregar` | Editor | O(1) amort. | O(1) | apilar + registrar |
+| `eliminar` | Editor | O(n) | O(1) | búsqueda en historial |
+| `deshacer` / `rehacer` | Editor | O(n) | O(1) | O(n) por `_insertarEn` |
+| `contarServicios` | Catálogo | O(n) | O(d) pila | n = servicios, d = profundidad |
+| `listarCatalogo` | Catálogo | O(n) | O(d) pila | |
+| `profundidad` | Catálogo | O(n) | O(d) pila | |
+| `buscarServicio` | Catálogo | O(n) | O(d) pila | retorno anticipado |
+| `rutaDeServicio` | Catálogo | O(n) | O(d) pila | construye ruta al volver |
+| `precioPaquete` | Catálogo | O(n) | O(d) pila | descuento único al final |
+| `serviciosEnRango` | Catálogo | O(n) | O(d) pila | filtra en cualquier profundidad |
+
+> **d** = profundidad del árbol (3 en el catálogo actual). **n** = nodos o servicios totales.
+
+---
+
+## Requisitos
+
+- Node.js ≥ 18 (se usa `node:test` y `node:assert`)
+- Sin dependencias externas — `npm install` no es necesario
+
+---
+
+## Autor
+
+[AlejandroVilla06](https://github.com/AlejandroVilla06) — Riwi Medellín, Cohorte 8
