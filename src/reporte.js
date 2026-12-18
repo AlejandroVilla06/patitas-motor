@@ -22,8 +22,11 @@ for (const mascota of clinica.mascotas()) {
 
   console.log(`── ${mascota} ──`);
 
+  const esVacunacion = (a) => a.motivo.toLowerCase().includes('vacunación');
   let costoTotal = 0;
+  let vacunaciones = 0;
   historial.recorrer((a) => {
+    if (esVacunacion(a)) vacunaciones++;
     console.log(`  ${a.fecha} | ${a.motivo} | ${a.veterinario} | $${a.costo.toLocaleString('es-CO')}`);
     costoTotal += a.costo;
   });
@@ -31,12 +34,9 @@ for (const mascota of clinica.mascotas()) {
   console.log(`  Atenciones: ${historial.obtenerTamanio()}`);
   console.log(`  Costo total: $${costoTotal.toLocaleString('es-CO')}`);
 
-  let ultimaVacuna = null;
-  historial.recorrer((a) => {
-    if (a.motivo.toLowerCase().includes('vacunación')) {
-      ultimaVacuna = a;
-    }
-  });
+  // La última vacunación es la coincidencia número `vacunaciones` de buscar.
+  let pendientes = vacunaciones;
+  const ultimaVacuna = historial.buscar((a) => esVacunacion(a) && --pendientes === 0);
 
   if (ultimaVacuna) {
     console.log(`  Última vacunación: ${ultimaVacuna.fecha} — ${ultimaVacuna.veterinario}`);

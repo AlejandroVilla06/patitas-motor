@@ -35,7 +35,15 @@ class Editor {
     const historial = this.registro.obtenerHistorial(mascota);
     if (!historial) return null;
 
-    const eliminado = historial.eliminar(condicion);
+    // Se registra la posición original para poder restaurarla al deshacer.
+    let recorridos = 0;
+    let indice = -1;
+    const eliminado = historial.eliminar((d) => {
+      const coincide = condicion(d);
+      if (coincide) indice = recorridos;
+      recorridos++;
+      return coincide;
+    });
     if (!eliminado) return null;
 
     // INSTRUCCIÓN 3: La acción describe qué se hizo y cómo revertirlo
@@ -45,6 +53,7 @@ class Editor {
       tipo: 'eliminar',
       mascota,
       atencion: eliminado,
+      indice,
     });
 
     this._vaciarRehacer();
@@ -64,7 +73,8 @@ class Editor {
       const historial = this.registro.obtenerHistorial(accion.mascota);
       historial.eliminar(d => d === accion.atencion);
     } else {
-      this.registro.registrarAtencion(accion.mascota, accion.atencion);
+      // Restaura la atención eliminada en su posición original.
+      this._insertarEn(accion.mascota, accion.indice, accion.atencion);
     }
 
     // INSTRUCCIÓN 3: Al deshacer, la acción pasa a la pila de rehacer
@@ -86,7 +96,8 @@ class Editor {
       this.registro.registrarAtencion(accion.mascota, accion.atencion);
     } else {
       const historial = this.registro.obtenerHistorial(accion.mascota);
-      historial.eliminar(d => d === accion.atencion);
+      let recorridos = 0;
+      historial.eliminar(() => recorridos++ === accion.indice);
     }
 
     // → Vuelve a deshacer: está de nuevo "hecha", así que se puede deshacer otra vez.
@@ -94,6 +105,16 @@ class Editor {
     // → NO vaciamos rehacer acá — eso solo pasa con acciones NUEVAS (INSTRUCCIÓN 4).
     this.pilaDeshacer.apilar(accion);
     return accion;
+  }
+
+  _insertarEn(mascota, indice, atencion) {
+    const historial = this.registro.obtenerHistorial(mascota);
+    if (indice === 0) {
+      historial.agregarAlInicio(atencion);
+    } else {
+      let recorridos = 0;
+      historial.insertarDespuesDe(() => recorridos++ === indice - 1, atencion);
+    }
   }
 
   _vaciarRehacer() {
