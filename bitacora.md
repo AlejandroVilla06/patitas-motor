@@ -419,3 +419,53 @@ Cada hija termina y sale de la pila antes de visitar la siguiente. La llamada de
 - Los 6 scripts de pruebas anteriores terminaron con exit 0 y sin verificaciones negativas en su salida.
 - `node src/simulacion.js` terminó con exit 0 y confirmó las siete atenciones en sus historiales correctos.
 - Revisión del código: aprobada por el usuario. Sustentación omitida al solicitar commit y push.
+
+## MiniReto 10: Buscar, rutas, paquete y rangos
+
+### Diseño previo a la implementación
+
+| Función | Caso base implícito | Reducción | Combinación |
+|---|---|---|---|
+| `buscarServicio(categoria, nombre)` | Sin coincidencia ni subcategorías, devuelve `null` | Revisar servicios propios y luego cada subcategoría | Retorno anticipado: devuelve el primer servicio hallado |
+| `rutaDeServicio(categoria, nombre)` | Sin coincidencia, devuelve `null` | Pedir la ruta a cada subcategoría | Anteponer el nombre de la categoría a la ruta de la hija |
+| `precioPaquete(categoria)` | Categoría vacía suma 0 | `sumarPrecios` recorre cada subcategoría | Sumar todo sin descuento y aplicar 10% una sola vez |
+| `serviciosEnRango(categoria, minimo, maximo)` | Sin servicios en rango, `[]` | Filtrar propios y recorrer cada subcategoría | Concatenar los resultados; límites inclusivos |
+
+### Por qué el descuento va una sola vez
+
+Si cada categoría aplicara 10% a su resultado, el descuento se repetiría por nivel. En Cirugías:
+
+```text
+Esterilización: 630000 * 0.9 = 567000
+Limpieza dental: 150000 * 0.9 = 135000
+Cirugías: (567000 + 135000) * 0.9 = 631800   ← incorrecto
+Correcto: (630000 + 150000) * 0.9 = 780000 * 0.9 = 702000
+```
+
+Por eso `sumarPrecios` suma sin descuento y `precioPaquete` descuenta al final. Catálogo completo: 1300000 → 1170000.
+
+### Comprobaciones del reto
+
+Los ejemplos se ejecutan directamente desde Node.js, sin agregar archivos de pruebas de MR10:
+
+- Búsqueda y ruta de Consulta general y Gata; Peluquería devuelve `null`.
+- Paquete de Cirugías: 702000, con el descuento aplicado una sola vez.
+- Rango 80000–150000: cinco servicios; rango sin coincidencias: `[]`.
+- Categoría vacía: búsqueda y ruta devuelven `null`, paquete 0 y rango `[]`.
+- Salida de `node src/catalogo.js` idéntica a la versión anterior.
+
+| Función | Primer nivel | Nivel profundo | Sin coincidencia o categoría vacía |
+|---|---|---|---|
+| `buscarServicio` | Consulta general: 60000 | Gata: 280000 | Peluquería: `null` |
+| `rutaDeServicio` | Patitas → Consultas → Consulta general | Patitas → Cirugías → Esterilización → Gata | Peluquería: `null` |
+| `precioPaquete` | Consultas: 351000 | Esterilización: 567000 | Categoría vacía: 0 |
+| `serviciosEnRango` | 60000–60000: Consulta general | 280000–280000: Gata | 1–2: `[]` |
+
+`precioPaquete` recibe una categoría, no un nombre de servicio: se comprueba una categoría vacía, sin inventar un contrato para categorías inexistentes.
+
+### Evidencia de ejecución
+
+- Los ejemplos del reto se verificaron con llamadas directas desde Node.js y finalizaron con exit 0.
+- `node --test pruebas/catalogo.js`: seis pruebas anteriores de MR9 aprobadas, cero fallos.
+- Las seis pruebas automatizadas que se habían agregado para MR10 se retiraron por indicación del usuario: no forman parte del entregable pedido. El registro anterior de 12 pruebas correspondía a ese estado previo, no al actual.
+- El usuario solicitó preparar el commit local después de verificar instrucciones, objetivo, requisitos y criterios. Sustentación no realizada. El push queda pendiente de autorización.
