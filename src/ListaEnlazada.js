@@ -1,5 +1,27 @@
 const Nodo = require('./Nodo');
 
+function contarDesde(nodo) {
+  if (nodo === null) return 0;
+  return 1 + contarDesde(nodo.siguiente);
+}
+
+function sumarCostosDesde(nodo) {
+  if (nodo === null) return 0;
+  return nodo.dato.costo + sumarCostosDesde(nodo.siguiente);
+}
+
+function buscarDesde(nodo, condicion) {
+  if (nodo === null) return null;
+  if (condicion(nodo.dato)) return nodo.dato;
+  return buscarDesde(nodo.siguiente, condicion);
+}
+
+function imprimirDesde(nodo) {
+  if (nodo === null) return;
+  imprimirDesde(nodo.siguiente);
+  console.log(nodo.dato);
+}
+
 class ListaEnlazada {
   constructor() {
     this.cabeza = null;
@@ -97,6 +119,22 @@ class ListaEnlazada {
 
   obtenerTamanio() {
     return this.tamanio;
+  }
+
+  tamanioRecursivo() {
+    return contarDesde(this.cabeza);
+  }
+
+  costoTotalRecursivo() {
+    return sumarCostosDesde(this.cabeza);
+  }
+
+  buscarRecursivo(condicion) {
+    return buscarDesde(this.cabeza, condicion);
+  }
+
+  imprimirAlReves() {
+    imprimirDesde(this.cabeza);
   }
 }
 

@@ -102,3 +102,16 @@ serviciosEnRango(catalogo, 80000, 150000); // 5 servicios
 | `serviciosEnRango(categoria, minimo, maximo)` | Servicios con `minimo <= precio <= maximo` a cualquier profundidad; sin coincidencias: `[]` |
 
 Ninguna función modifica el catálogo. Los ejemplos de MR10 se verificaron directamente desde Node.js, sin agregar archivos de pruebas: búsqueda y ruta de Gata, Peluquería inexistente, paquete de Cirugías por 702000, cinco servicios entre 80000 y 150000 y categoría vacía. `node --test pruebas/catalogo.js` ejecuta únicamente las seis pruebas anteriores de MR9.
+
+## MiniReto 11: El historial, de forma recursiva
+
+`ListaEnlazada` añade cuatro métodos recursivos sin cambiar los existentes. Cada uno usa una función auxiliar local que recibe un nodo y tiene `null` como caso base.
+
+| Método | Devuelve |
+|---|---|
+| `tamanioRecursivo()` | Número de atenciones |
+| `costoTotalRecursivo()` | Suma de `dato.costo` |
+| `buscarRecursivo(condicion)` | Primer dato que cumple la condición, o `null` |
+| `imprimirAlReves()` | Imprime con `console.log` cada atención, de la más reciente a la más antigua |
+
+En la ejecución con 100000 nodos, `tamanioRecursivo()` lanzó `RangeError: Maximum call stack size exceeded`: la pila crece O(n). Por eso `obtenerTamanio()`, `recorrer` y `buscar` siguen siendo las versiones oficiales; `imprimirAlReves()` usa la pila de llamadas sin crear arreglos ni pilas explícitas y es adecuada para historiales pequeños. La tabla de complejidad y la decisión por operación están en `bitacora.md`. No se agregaron archivos de pruebas de MR11.

@@ -469,3 +469,90 @@ Los ejemplos se ejecutan directamente desde Node.js, sin agregar archivos de pru
 - `node --test pruebas/catalogo.js`: seis pruebas anteriores de MR9 aprobadas, cero fallos.
 - Las seis pruebas automatizadas que se habían agregado para MR10 se retiraron por indicación del usuario: no forman parte del entregable pedido. El registro anterior de 12 pruebas correspondía a ese estado previo, no al actual.
 - El usuario solicitó preparar el commit local después de verificar instrucciones, objetivo, requisitos y criterios. Sustentación no realizada. El push queda pendiente de autorización.
+
+## MiniReto 11: El historial, de forma recursiva
+
+### Diseño
+
+Una lista enlazada es un nodo seguido de otra lista más pequeña. Los cuatro métodos son aditivos en `ListaEnlazada`; no cambian los existentes, `Nodo` ni `RegistroClinico`. Cada uno delega en una función auxiliar local (no exportada) que recibe un nodo.
+
+| Método | Caso base (`nodo === null`) | Paso recursivo |
+|---|---|---|
+| `tamanioRecursivo()` | 0 | `1 + contarDesde(nodo.siguiente)` |
+| `costoTotalRecursivo()` | 0 | `nodo.dato.costo + sumarCostosDesde(nodo.siguiente)` |
+| `buscarRecursivo(condicion)` | `null` | Devuelve `nodo.dato` si cumple; si no, sigue con `nodo.siguiente` |
+| `imprimirAlReves()` | No imprime nada | Recurre primero con `nodo.siguiente` y luego hace `console.log(nodo.dato)` |
+
+`imprimirAlReves()` imprime cada objeto de atención con `console.log(nodo.dato)`, del último nodo de la lista al primero. Como el historial se arma con `agregarAlFinal`, eso equivale a de la más reciente a la más antigua. No hay formato propio.
+
+### Por qué la pila de llamadas invierte el orden
+
+El `console.log` está después de la llamada recursiva. Con Lola (A = 02/02, B = 15/03, C = 20/05):
+
+```text
+imprimirDesde(A)            baja; A queda esperando en la pila
+  imprimirDesde(B)          baja; B queda esperando
+    imprimirDesde(C)        baja; C queda esperando
+      imprimirDesde(null)   caso base: retorna sin imprimir
+    imprimirDesde(C)        retoma e imprime C (20/05)
+  imprimirDesde(B)          retoma e imprime B (15/03)
+imprimirDesde(A)            retoma e imprime A (02/02)
+```
+
+Cada llamada pendiente es un marco en la pila: guarda "su" nodo hasta que la llamada siguiente termina. Al volver, los marcos salen en orden LIFO, el último en entrar es el primero en imprimir. Es el trabajo de una pila explícita, pero hecho por la pila de llamadas, sin arreglos ni pilas propias.
+
+### Comparación con las versiones iterativas
+
+Con los historiales reales de `src/reporte.js` (Lola, Toby y Mía), verificados desde Node sin agregar archivos de pruebas:
+
+| Comprobación | Referencia iterativa | Resultado |
+|---|---|---|
+| `tamanioRecursivo()` | `obtenerTamanio()` | Igual en las 3 mascotas |
+| `costoTotalRecursivo()` | Acumulación de `a.costo` con `recorrer` | Igual en las 3 mascotas |
+| `buscarRecursivo(vacunación)` | `buscar(vacunación)` | Mismo objeto |
+| `buscarRecursivo(sin coincidencia)` | `buscar(sin coincidencia)` | Ambos `null` |
+| `imprimirAlReves()` | `aArreglo()` invertido | Mismos objetos, en orden inverso; la lista no cambia |
+| Lista vacía | n/a | 0, 0, `null` y sin salida |
+
+Nota: `obtenerTamanio()` devuelve el contador `tamanio`; no recorre nada y es O(1). Para comparar un recorrido contado se usa el análisis de `contarDesde` frente a un `while` equivalente (O(n) tiempo, O(1) memoria).
+
+### Desbordamiento con 100.000 atenciones
+
+Se creó una lista con 100000 atenciones y se ejecutó `tamanioRecursivo()` en un proceso hijo aislado:
+
+```text
+RangeError: Maximum call stack size exceeded
+```
+
+Causa: la recursión mantiene un marco por nodo pendiente, porque cada llamada espera el resultado de la siguiente para sumar 1. La profundidad es n y la memoria de pila es O(n). La pila de llamadas tiene un tamaño máximo fijo; con 100000 nodos se superó. El `while` no tiene ese límite porque usa un contador y un puntero (O(1)). No se buscó el límite exacto.
+
+### Tabla de complejidad
+
+| Operación | Iterativa: tiempo | Iterativa: memoria | Recursiva: tiempo | Recursiva: memoria |
+|---|---|---|---|---|
+| Tamaño | O(1) con `obtenerTamanio()` (contador); O(n) si se cuenta con `while` | O(1) | O(n) | O(n) pila |
+| Costo total | O(n) con `recorrer` | O(1) | O(n) | O(n) pila |
+| Buscar | O(n) con `buscar` | O(1) | O(n) | O(n) pila |
+| Imprimir al revés | O(n) con arreglo auxiliar (`aArreglo()` y recorrer al revés); O(n²) con punteros y sin estructuras | O(n) con arreglo; O(1) con punteros | O(n) | O(n) pila |
+
+En `buscarRecursivo` el peor caso (sin coincidencia o última) recorre n nodos; con coincidencia temprana se detiene antes. Para imprimir al revés no existe un método iterativo en el motor: la fila es la base teórica, no una comparación medida.
+
+### Versión oficial por operación
+
+| Operación | Oficial | Justificación |
+|---|---|---|
+| Tamaño | `obtenerTamanio()` (contador almacenado) | O(1) y sin riesgo de pila; `tamanioRecursivo()` es un ejercicio y falló con 100000 nodos |
+| Costo total | Iterativa con `recorrer` | Mismo O(n) tiempo, O(1) memoria y sin límite de pila |
+| Buscar | `buscar` (iterativa) | Mismo resultado con memoria constante |
+| Imprimir al revés | `imprimirAlReves()` (recursiva) | Evita arreglo o pila propia y es breve; solo es adecuada para historiales pequeños, porque su profundidad también es n. Con historiales muy largos habría que cambiar de enfoque |
+
+Los métodos recursivos quedan disponibles, pero no sustituyen a los existentes.
+
+### Evidencia de ejecución
+
+- RED: antes de cambiar `ListaEnlazada.js`, la comprobación falló en las cuatro operaciones con `is not a function` (16 verificaciones fallidas; solo la estructura intacta pasó).
+- GREEN: las 17 verificaciones pasaron, incluida la lista vacía. La comprobación se ejecutó desde un archivo temporal, sin generar archivos de pruebas en el repositorio.
+- Desbordamiento: `RangeError: Maximum call stack size exceeded` (proceso hijo, exit 0, stderr vacío).
+- Los 6 scripts de `pruebas/`, `node src/reporte.js`, `node src/simulacion.js` y `node src/catalogo.js` terminaron con exit 0 y stderr vacío. `node --test pruebas/catalogo.js`: 6 pruebas, 0 fallos. La salida "Error detectado" de la simulación es parte del escenario.
+- No se agregaron archivos de pruebas de MR11.
+- El usuario solicitó crear el commit local. Sustentación no realizada; se retiraron los comentarios temporales de MR11. El push queda pendiente.
